@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO CHAIN — The Word Chain Game</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #14102a; }
+  body {
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    color: #f5f0ff; display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 16px;
+  }
+  #app { width: 100%; max-width: 880px; }
+  .card {
+    background: linear-gradient(160deg, #241b4d 0%, #1a1436 100%);
+    border: 3px solid #ffd23f; border-radius: 20px; padding: 28px 32px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.55);
+  }
+  h1 { margin: 0; font-size: 56px; line-height: 1; letter-spacing: 2px; color: #ffd23f; text-align: center; }
+  h1 .echo { color: #7ef0c1; }
+  .tagline { text-align: center; font-size: 20px; color: #cfc6f5; margin: 10px 0 4px; }
+  .twist {
+    text-align: center; font-size: 19px; font-weight: bold; color: #1a1436;
+    background: #ffd23f; border-radius: 12px; padding: 10px 14px; margin: 14px 0;
+  }
+  h2 { color: #7ef0c1; font-size: 24px; margin: 18px 0 8px; }
+  .rules { font-size: 18px; line-height: 1.55; }
+  .rules li { margin: 6px 0; }
+  .rules b { color: #ffd23f; }
+  .controls { font-size: 17px; line-height: 1.6; background: #241b4d; border: 2px solid #5b4bc4;
+    border-radius: 12px; padding: 12px 16px; }
+  .controls b { color: #7ef0c1; }
+  .btn {
+    display: block; margin: 20px auto 4px; padding: 16px 44px; font-size: 24px; font-weight: bold;
+    font-family: inherit; color: #1a1436; background: #ffd23f; border: none; border-radius: 14px;
+    cursor: pointer; box-shadow: 0 5px 0 #b8930a;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b8930a; }
+  .btn.small { font-size: 19px; padding: 12px 28px; }
+  .btn.ghost { background: #7ef0c1; box-shadow: 0 5px 0 #2f9e6e; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat {
+    flex: 1; min-width: 110px; background: #241b4d; border: 2px solid #5b4bc4; border-radius: 12px;
+    padding: 10px 12px; text-align: center;
+  }
+  .stat .label { font-size: 13px; letter-spacing: 1px; color: #b9aef0; text-transform: uppercase; }
+  .stat .value { font-size: 30px; font-weight: bold; color: #fff; }
+  .stat .value.hot { color: #ffd23f; }
+  .stat .value.danger { color: #ff6b6b; }
+  .keybox { border-color: #ffd23f; background: #3a2c10; }
+  .keybox .value { color: #ffd23f; font-size: 36px; }
+  .meter { height: 12px; background: #0e0a24; border-radius: 6px; margin-top: 6px; overflow: hidden; }
+  .meter > div { height: 100%; background: #7ef0c1; width: 0%; }
+  .next-letter {
+    text-align: center; font-size: 22px; margin: 6px 0 12px; color: #cfc6f5;
+  }
+  .next-letter b { color: #ffd23f; font-size: 34px; }
+  .next-letter.wild {
+    background: #ffd23f; color: #1a1436; border-radius: 12px; padding: 12px 14px;
+    font-weight: bold; font-size: 21px;
+  }
+  .next-letter.wild b { color: #1a1436; font-size: 26px; }
+  .chain {
+    min-height: 120px; background: #0e0a24; border: 2px solid #5b4bc4; border-radius: 12px;
+    padding: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start;
+  }
+  .chain .empty { color: #8d83c4; font-size: 18px; }
+  .word-chip {
+    background: #5b4bc4; color: #fff; font-size: 20px; font-weight: bold; padding: 8px 14px;
+    border-radius: 999px; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .word-chip.key { background: #ffd23f; color: #1a1436; }
+  .word-chip .pts { font-size: 14px; opacity: .85; }
+  .arrow { color: #7ef0c1; font-size: 22px; font-weight: bold; align-self: center; }
+  .feedback {
+    min-height: 54px; margin: 12px 0; font-size: 20px; font-weight: bold; text-align: center;
+    border-radius: 12px; padding: 12px; line-height: 1.35;
+  }
+  .feedback.good { background: #123f2e; color: #7ef0c1; border: 2px solid #7ef0c1; }
+  .feedback.bad { background: #4d1620; color: #ff9a9a; border: 2px solid #ff6b6b; }
+  .feedback.info { background: #241b4d; color: #cfc6f5; border: 2px solid #5b4bc4; }
+  .input-row { display: flex; gap: 10px; margin-top: 6px; }
+  #wordInput {
+    flex: 1; font-size: 26px; font-family: inherit; font-weight: bold; text-transform: uppercase;
+    padding: 14px 16px; border-radius: 12px; border: 3px solid #ffd23f; background: #fff; color: #1a1436;
+    letter-spacing: 2px; outline: none;
+  }
+  #wordInput:focus { border-color: #7ef0c1; }
+  .big-score { text-align: center; font-size: 22px; color: #cfc6f5; }
+  .big-score b { display: block; font-size: 84px; color: #ffd23f; line-height: 1; }
+  .results { font-size: 20px; line-height: 1.7; text-align: center; margin: 14px 0; }
+  .results b { color: #7ef0c1; }
+  .results .hl { color: #ffd23f; font-weight: bold; }
+  .footer { text-align: center; color: #8d83c4; font-size: 14px; margin-top: 14px; }
+  .hidden { display: none !important; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- START / HOW TO PLAY -->
+  <section id="screen-start" class="card">
+    <h1><span class="echo">ECHO</span> CHAIN</h1>
+    <p class="tagline">The word game where every word echoes the last one.</p>
+    <p class="twist">TWIST: hit the KEY LETTER for x2 points and fill your ECHO meter — when it fills, the Key Letter ROTATES! Stuck on J, Q, X or Z? WILD LETTER — any word resets the chain!</p>
+    <h2>HOW TO PLAY</h2>
+    <ol class="rules">
+      <li>Type a word and press <b>ENTER</b>. Your next word must start with the <b>last letter</b> of the word before it. Example: APPLE &rarr; ELEPHANT &rarr; TIGER.</li>
+      <li>Every round has a <b>KEY LETTER</b>. A word containing it scores <b>DOUBLE</b> and fills the <b>ECHO meter</b>. Fill the meter (3 key words) for a <b>+25 ECHO BONUS</b> — and the Key Letter <b>ROTATES</b> to a new letter, so the twist changes mid-round and you must adapt!</li>
+      <li><b>WILD LETTER rescue:</b> if the chain ends on <b>J, Q, X or Z</b>, almost no word starts with that letter — so <b>ANY valid word</b> you have not used yet may be played to reset the chain. No one gets stuck on FOX or QUIZ.</li>
+      <li>Longer words score more, and a streak of good words adds a <b>streak bonus</b>. You have <b>3 lives</b> and <b>90 seconds</b>.</li>
+      <li>A word that is too short, not in the dictionary, breaks the chain, or repeats a word costs <b>1 life</b>. Lose all lives or run out of time and the round ends.</li>
+    </ol>
+    <div class="controls">
+      <b>CONTROLS</b> &mdash; Keyboard: type letters, <b>ENTER</b> to submit, <b>BACKSPACE</b> to fix.
+      Mouse: click the <b>SUBMIT</b> button or <b>PLAY</b> to start. No sound, no network, just words.
+    </div>
+    <button id="btnPlay" class="btn">▶ PLAY — 90 SECONDS</button>
+    <p class="footer">ECHO CHAIN &middot; an original word game &middot; 90 seconds a round &middot; 3 lives</p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="screen-play" class="card hidden">
+    <div class="hud">
+      <div class="stat"><div class="label">Score</div><div class="value hot" id="hudScore">0</div></div>
+      <div class="stat"><div class="label">Time</div><div class="value" id="hudTime">90</div></div>
+      <div class="stat"><div class="label">Lives</div><div class="value" id="hudLives">♥♥♥</div></div>
+      <div class="stat keybox"><div class="label">Key Letter</div><div class="value" id="hudKey">E</div>
+        <div class="meter"><div id="echoFill"></div></div>
+        <div class="label" id="echoLabel">ECHO 0/3</div>
+        <div class="label" id="keyNote">Rotates when Echo fills</div></div>
+      <div class="stat"><div class="label">Streak</div><div class="value" id="hudStreak">0</div></div>
+    </div>
+    <p class="next-letter" id="nextLetter">Start the chain with any word!</p>
+    <div class="chain" id="chainBox"><span class="empty">Your word chain will grow here…</span></div>
+    <div class="feedback info" id="feedback">Type your first word and press ENTER.</div>
+    <div class="input-row">
+      <input id="wordInput" type="text" maxlength="12" autocomplete="off" autocapitalize="characters"
+        placeholder="TYPE A WORD…" aria-label="Type your word">
+      <button id="btnSubmit" class="btn small" style="margin:0">SUBMIT ↵</button>
+    </div>
+    <p class="footer">Chain rule: next word starts with the last letter of the previous word. Stuck on J/Q/X/Z? WILD LETTER — any word resets the chain.</p>
+  </section>
+
+  <!-- END -->
+  <section id="screen-end" class="card hidden">
+    <h1 style="font-size:44px">ROUND OVER!</h1>
+    <p class="big-score">FINAL SCORE<b id="endScore">0</b></p>
+    <div class="results" id="endResults"></div>
+    <div class="chain" id="endChain" style="justify-content:center"></div>
+    <button id="btnAgain" class="btn">↻ PLAY AGAIN</button>
+    <button id="btnHow" class="btn small ghost">HOW TO PLAY</button>
+    <p class="footer">ECHO CHAIN &middot; thanks for playing!</p>
+  </section>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
